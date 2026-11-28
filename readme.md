@@ -45,3 +45,21 @@ Foi criada a interface `EstrategiaCorrecaoMonetaria` com duas implementações: 
 Decisão: manter `EstrategiaCorrecaoMonetaria` separada de `EstrategiaRendimento`. Embora ambas usem Strategy para aplicar uma regra percentual a um valor ao longo do tempo, têm objetivos diferentes: rendimento calcula o ganho de uma aplicação, enquanto correção monetária atualiza um valor para refletir a variação de preços. A estratégia de correção retorna o valor corrigido completo; as estratégias de rendimento continuam retornando apenas o ganho, separado do capital.
 
 As taxas são compostas por período neste exercício, seguindo a fórmula `valor * (1 + taxa / 100) ** tempo`. Isso mantém o exemplo simples e não substitui o cálculo de índices oficiais acumulados, que exigiria os dados de cada período.
+
+## Entrega da Segunda Parte — Estratégias financeiras
+
+### Estratégias de desconto e cupom
+
+Para representar descontos financeiros, `EstrategiaDesconto` define o contrato `calcular_desconto(valor)`. `SemDesconto`, `DescontoPercentual` e `DescontoFixo` são regras intercambiáveis. O `Cupom` representa uma condição promocional com código, início e fim de validade; ele guarda uma `EstrategiaDesconto` e só calcula o desconto quando a data de uso está dentro do período. Assim, o cupom reutiliza a regra em vez de duplicar a fórmula.
+
+### Estratégias de tarifa
+
+Uma tarifa cobrada em uma operação financeira representa o custo adicional equivalente ao frete no exemplo de e-commerce. `EstrategiaTarifa` define o cálculo, com `TarifaFixa` e `TarifaGratisAcimaDe` como duas regras. `Liquidacao` calcula o valor final de uma obrigação financeira, aplicando o desconto do cupom primeiro e a tarifa depois. O mínimo da tarifa é comparado ao valor já descontado, como o frete no exemplo do curso.
+
+### Decisões pedidas na entrega
+
+1. **Interfaces:** juros simples e compostos reutilizam `EstrategiaRendimento`, pois ambos calculam o ganho de uma aplicação. `EstrategiaCorrecaoMonetaria` é separada, pois corrige um valor pela variação de preços. Descontos e tarifas também têm contratos próprios porque reduzem e adicionam valores, respectivamente.
+2. **Onde as estratégias ficam:** `Aplicacao` guarda a estratégia de rendimento como atributo, pois ela define o cálculo daquela aplicação. `Cupom` guarda sua estratégia de desconto como atributo, pois a regra faz parte do cupom. `Liquidacao` recebe a estratégia de tarifa como parâmetro no cálculo, pois a tarifa pode variar a cada operação e não precisa ficar presa à obrigação.
+3. **Como estender:** é possível criar, por exemplo, `TarifaPorInstituicao` implementando `EstrategiaTarifa` e passá-la para `Liquidacao.calcular_valor_final`. `Liquidacao` não precisa ser alterada para aceitar essa nova regra.
+
+As estratégias de desconto e tarifa e suas classes de uso são testadas em `tests/`, com casos de sucesso e de erro. O cupom aceita as datas inicial e final como válidas. O exemplo não conecta a liquidação a `Lancamento` ou `Conta`: ela calcula um valor a pagar, enquanto essas classes continuam representando movimentações já registradas e o saldo.
