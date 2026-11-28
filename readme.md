@@ -37,3 +37,11 @@ Decisão: reaproveitar a interface `EstrategiaRendimento`, pois juros simples e 
 Para este exercício, `RendimentoPoupanca` representa o cálculo de juros simples e `RendimentoCDBPreFixado` representa o cálculo de juros compostos. Essa associação é uma simplificação didática; as taxas são percentuais por período e não foram incluídos impostos, taxas ou regras de produtos financeiros reais.
 
 O rendimento continua sendo retornado separadamente do capital aplicado. Por exemplo, `Aplicacao(1000.0, RendimentoPoupanca(1.0)).calcular_rendimento(3)` calcula o rendimento simples de três períodos; já uma aplicação com `RendimentoCDBPreFixado(1.0)` aplica a fórmula composta pelo mesmo prazo.
+
+## Capítulo 11 — Estratégias de correção monetária
+
+Foi criada a interface `EstrategiaCorrecaoMonetaria` com duas implementações: `CorrecaoIPCA` e `CorrecaoINPC`. Cada estratégia recebe uma taxa mensal e calcula o valor corrigido para um prazo em meses. A taxa é um valor informado pelo usuário do objeto; estes exemplos não consultam índices publicados nem representam taxas atuais.
+
+Decisão: manter `EstrategiaCorrecaoMonetaria` separada de `EstrategiaRendimento`. Embora ambas usem Strategy para aplicar uma regra percentual a um valor ao longo do tempo, têm objetivos diferentes: rendimento calcula o ganho de uma aplicação, enquanto correção monetária atualiza um valor para refletir a variação de preços. A estratégia de correção retorna o valor corrigido completo; as estratégias de rendimento continuam retornando apenas o ganho, separado do capital.
+
+As taxas são compostas por período neste exercício, seguindo a fórmula `valor * (1 + taxa / 100) ** tempo`. Isso mantém o exemplo simples e não substitui o cálculo de índices oficiais acumulados, que exigiria os dados de cada período.
