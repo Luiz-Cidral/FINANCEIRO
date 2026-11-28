@@ -14,6 +14,20 @@ class Lancamento:
         self._valor = valor
         self._data = data_lancamento
         self._categoria = categoria
+        self._id: int | None = None
+
+    @property
+    def id(self) -> int | None:
+        return self._id
+
+    def atribuir_id(self, id: int) -> None:
+        # A identidade e definida uma unica vez por quem guarda o lancamento.
+        if self._id is not None:
+            raise ValueError("Lancamento ja possui identidade")
+        if id <= 0:
+            raise ValueError("Id deve ser maior que zero")
+
+        self._id = id
 
     @property
     def descricao(self) -> str:

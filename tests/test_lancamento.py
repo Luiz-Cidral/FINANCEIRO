@@ -12,10 +12,26 @@ class TestLancamento:
 
     def test_cria_lancamento_com_sucesso(self) -> None:
         lancamento = Lancamento("Salário Empresa", 3000.0, date.today(), self.cat_receita)
+        assert lancamento.id is None
         assert lancamento.descricao == "Salário Empresa"
         assert lancamento.valor == 3000.0
         assert lancamento.data == date.today()
         assert lancamento.categoria is self.cat_receita
+
+    def test_atribuir_id_so_pode_ser_feito_uma_vez(self) -> None:
+        lancamento = Lancamento("Salario", 3000.0, date.today(), self.cat_receita)
+
+        lancamento.atribuir_id(1)
+
+        assert lancamento.id == 1
+        with pytest.raises(ValueError, match="Lancamento ja possui identidade"):
+            lancamento.atribuir_id(2)
+
+    def test_id_deve_ser_maior_que_zero(self) -> None:
+        lancamento = Lancamento("Salario", 3000.0, date.today(), self.cat_receita)
+
+        with pytest.raises(ValueError, match="Id deve ser maior que zero"):
+            lancamento.atribuir_id(0)
 
     def test_lancamento_valor_zero_ou_negativo_lanca_excecao(self) -> None:
         with pytest.raises(ValueError):

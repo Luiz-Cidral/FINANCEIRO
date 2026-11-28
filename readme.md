@@ -91,3 +91,11 @@ Para os leitores por formato também foi usada **Simple Factory**: a escolha ent
 `montar_aplicacao()` em `composicao.py` é a raiz de composição: cria as duas fábricas, escolhe o exportador CSV padrão e entrega tudo ao serviço. Para trocar uma implementação, como usar `ExportadorHTML` ou um leitor dublê, basta montar essa dependência no ponto de composição ou no teste.
 
 Com as dependências injetadas, os testes podem substituir as fábricas, o leitor e o exportador por dublês sem editar `ServicoImportacao`. Assim, o teste unitário do fluxo não precisa abrir um arquivo de entrada real nem usar um exportador concreto. No teste de integração, os colaboradores reais confirmam que arquivos CSV/JSON ou layouts bancários podem gerar e exportar o fechamento do período.
+
+## Módulo 5 — Capítulo 16: identidade e repositório de lançamentos
+
+`Lancamento` agora começa sem identidade (`id is None`). `RepositorioLancamentoMemoria` atribui um número sequencial ao guardar cada lançamento, impede que a identidade seja atribuída novamente e oferece `adicionar`, `obter`, `listar` e `listar_por_periodo`. O serviço de importação recebe `RepositorioLancamento` pelo construtor, guarda nele os lançamentos importados e consulta o período pedido antes de montar o extrato. `montar_aplicacao()` configura a implementação em memória.
+
+A consulta mais importante para este sistema é `listar_por_periodo(inicio, fim)`, pois o fechamento e o extrato são mensais. Ela pertence ao contrato do repositório: a consulta descreve quais lançamentos queremos no domínio e evita que o serviço conheça ou filtre a coleção diretamente. Não foi criada uma consulta por conta porque `Lancamento` não tem relação com uma conta específica no modelo atual. `Conta` também não recebeu ID nesta etapa: os lançamentos são as entidades importadas e consultadas por período.
+
+Os testes do repositório usam uma fixture tipada pela interface `RepositorioLancamento`; os testes cobrem identidade, busca, listagem e período, inclusive casos de erro. A implementação guarda dados apenas enquanto o programa está aberto; a persistência em arquivo ou banco fica para a etapa seguinte.
