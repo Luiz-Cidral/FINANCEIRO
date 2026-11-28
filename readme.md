@@ -26,6 +26,14 @@ Na etapa do capítulo 8, esta foi somente a análise pedida: ainda não havia fu
 
 ## Capítulo 9 — Strategy para rendimentos
 
-Foi criada a interface `EstrategiaRendimento`, com o método `calcular_rendimento(valor_aplicado)`, e duas implementações: `RendimentoPoupanca` e `RendimentoCDBPreFixado`. A classe `Aplicacao` recebe e guarda a estratégia no construtor; assim, cada aplicação usa seu próprio tipo de rendimento quando o método `calcular_rendimento()` é chamado.
+Foi criada a interface `EstrategiaRendimento` e duas implementações: `RendimentoPoupanca` e `RendimentoCDBPreFixado`. A classe `Aplicacao` recebe e guarda a estratégia no construtor; assim, cada aplicação usa seu próprio tipo de rendimento quando `calcular_rendimento(tempo)` é chamado. O capítulo 10 ampliou o contrato inicial para também considerar o tempo.
 
-As taxas são informadas como percentuais para um único período de cálculo. A implementação calcula somente o valor do rendimento, sem somá-lo ao valor aplicado e sem capitalização. A decisão de guardar a estratégia na `Aplicacao` foi escolhida porque o tipo da aplicação determina como seu rendimento é calculado.
+As taxas são informadas como percentuais por período. A implementação calcula somente o valor do rendimento, sem somá-lo ao valor aplicado. A decisão de guardar a estratégia na `Aplicacao` foi escolhida porque o tipo da aplicação determina como seu rendimento é calculado.
+
+## Capítulo 10 — Reaproveitando a estratégia para juros
+
+Decisão: reaproveitar a interface `EstrategiaRendimento`, pois juros simples e compostos continuam tendo a mesma responsabilidade: calcular o rendimento de um valor aplicado. A interface foi ampliada para receber também o tempo. A taxa permanece na estratégia escolhida e a `Aplicacao` passa o tempo ao solicitar o cálculo.
+
+Para este exercício, `RendimentoPoupanca` representa o cálculo de juros simples e `RendimentoCDBPreFixado` representa o cálculo de juros compostos. Essa associação é uma simplificação didática; as taxas são percentuais por período e não foram incluídos impostos, taxas ou regras de produtos financeiros reais.
+
+O rendimento continua sendo retornado separadamente do capital aplicado. Por exemplo, `Aplicacao(1000.0, RendimentoPoupanca(1.0)).calcular_rendimento(3)` calcula o rendimento simples de três períodos; já uma aplicação com `RendimentoCDBPreFixado(1.0)` aplica a fórmula composta pelo mesmo prazo.

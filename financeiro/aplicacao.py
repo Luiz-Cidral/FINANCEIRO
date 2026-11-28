@@ -15,5 +15,8 @@ class Aplicacao:
     def valor_aplicado(self) -> float:
         return self._valor_aplicado
 
-    def calcular_rendimento(self) -> float:
-        return self._estrategia.calcular_rendimento(self._valor_aplicado)
+    def calcular_rendimento(self, tempo: float) -> float:
+        if tempo <= 0:
+            raise ValueError("Tempo deve ser maior que zero")
+
+        return self._estrategia.calcular_rendimento(self._valor_aplicado, tempo)

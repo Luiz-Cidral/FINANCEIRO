@@ -5,7 +5,7 @@ class EstrategiaRendimento(ABC):
     # Define o contrato que as estrategias de rendimento devem seguir.
 
     @abstractmethod
-    def calcular_rendimento(self, valor_aplicado: float) -> float:
+    def calcular_rendimento(self, valor_aplicado: float, tempo: float) -> float:
         pass
 
 
@@ -18,11 +18,13 @@ class RendimentoPoupanca(EstrategiaRendimento):
 
         self._taxa_mensal = taxa_mensal
 
-    def calcular_rendimento(self, valor_aplicado: float) -> float:
+    def calcular_rendimento(self, valor_aplicado: float, tempo: float) -> float:
         if valor_aplicado <= 0:
             raise ValueError("Valor aplicado deve ser maior que zero")
+        if tempo <= 0:
+            raise ValueError("Tempo deve ser maior que zero")
 
-        return valor_aplicado * (self._taxa_mensal / 100)
+        return valor_aplicado * (self._taxa_mensal / 100) * tempo
 
 
 class RendimentoCDBPreFixado(EstrategiaRendimento):
@@ -34,8 +36,11 @@ class RendimentoCDBPreFixado(EstrategiaRendimento):
 
         self._taxa_contratada = taxa_contratada
 
-    def calcular_rendimento(self, valor_aplicado: float) -> float:
+    def calcular_rendimento(self, valor_aplicado: float, tempo: float) -> float:
         if valor_aplicado <= 0:
             raise ValueError("Valor aplicado deve ser maior que zero")
+        if tempo <= 0:
+            raise ValueError("Tempo deve ser maior que zero")
 
-        return valor_aplicado * (self._taxa_contratada / 100)
+        valor_total = valor_aplicado * (1 + self._taxa_contratada / 100) ** tempo
+        return valor_total - valor_aplicado
