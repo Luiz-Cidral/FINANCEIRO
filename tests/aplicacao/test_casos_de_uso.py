@@ -36,6 +36,12 @@ def criar_lancamento() -> Lancamento:
 
 class TestCasosDeUso:
 
+    def test_montagem_com_armazenamento_desconhecido_lanca_excecao(self) -> None:
+        from financeiro.composicao import montar_aplicacao
+
+        with pytest.raises(ValueError, match="Armazenamento desconhecido: nuvem"):
+            montar_aplicacao("nuvem")
+
     def test_importar_extrato_le_e_guarda_lancamentos(self) -> None:
         repositorio: RepositorioLancamento = RepositorioLancamentoMemoria()
         lancamentos = [criar_lancamento()]
@@ -71,7 +77,8 @@ class TestCasosDeUso:
         with pytest.raises(ValueError, match="Mes deve estar entre 1 e 12"):
             caso_de_uso.executar(13, 2026, str(tmp_path / "relatorio.txt"))
 
-    def test_importacao_e_relatorio_funcionam_com_sqlite(self, tmp_path) -> None:
+    @pytest.mark.parametrize("armazenamento", ["memoria", "sqlite"])
+    def test_mesmo_fluxo_funciona_com_memoria_e_sqlite(self, armazenamento, tmp_path) -> None:
         from financeiro.composicao import montar_aplicacao
 
         caminho_extrato = tmp_path / "extrato.json"
@@ -80,7 +87,10 @@ class TestCasosDeUso:
             '"categoria": "Renda", "tipo": "Receita"}]',
             encoding="utf-8",
         )
-        aplicacao = montar_aplicacao(str(tmp_path / "financeiro.db"))
+        aplicacao = montar_aplicacao(
+            armazenamento,
+            str(tmp_path / f"{armazenamento}.db"),
+        )
         aplicacao.importar_extrato.executar(str(caminho_extrato), LeitorJSON())
 
         relatorio = aplicacao.gerar_relatorio_mensal.executar(

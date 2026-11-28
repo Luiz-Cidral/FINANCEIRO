@@ -102,7 +102,7 @@ Os testes do repositório usam uma fixture tipada pela interface `RepositorioLan
 
 ## Módulo 5 — Capítulo 17: persistência SQLite
 
-`RepositorioLancamentoSQLite` implementa o mesmo contrato de `RepositorioLancamentoMemoria`, usando a biblioteca `sqlite3` do Python. O esquema fica em `financeiro/esquema_sqlite.py`, e a conexão é recebida pelo repositório. A raiz de composição `montar_aplicacao(caminho_banco)` cria o esquema e configura o SQLite; por padrão, os dados ficam no arquivo `financeiro.db`.
+`RepositorioLancamentoSQLite` implementa o mesmo contrato de `RepositorioLancamentoMemoria`, usando a biblioteca `sqlite3` do Python. O esquema fica em `financeiro/infraestrutura/esquema_sqlite.py`, e a conexão é recebida pelo repositório. Na etapa do Capítulo 17, a raiz de composição configurava o SQLite; no Capítulo 19 ela passa a escolher entre memória e SQLite.
 
 A tabela `lancamento` guarda descrição, valor, data, nome e tipo da categoria. A data é salva como texto ISO (`AAAA-MM-DD`), que permite comparar períodos com `BETWEEN`. Como `Lancamento` não referencia uma `Conta`, não há um relacionamento com conta para persistir. A categoria é salva como texto, incluindo nome e tipo, porque o lançamento já possui uma categoria com esses dados e o modelo não define um cadastro compartilhado de categorias. O valor usa `REAL` para manter o padrão `float` utilizado no restante do curso; sistemas financeiros reais devem considerar centavos inteiros ou `Decimal` para evitar diferenças de arredondamento.
 
@@ -115,3 +115,11 @@ O pacote foi organizado em três camadas. `financeiro/dominio/` contém entidade
 O antigo `ServicoImportacao`, que coordenava várias intenções em uma só classe, foi dividido em `ImportarExtrato`, `GerarRelatorioMensal` e `RegistrarLancamento`. Cada caso de uso recebe apenas os colaboradores de que precisa. Para importar, o leitor é passado a `ImportarExtrato.executar(caminho, leitor)`; assim, a aplicação depende do contrato `Leitor`, enquanto a escolha entre CSV, JSON ou um formato bancário fica com quem monta ou chama o sistema. O relatório é gerado separadamente por `GerarRelatorioMensal.executar(mes, ano, caminho)`.
 
 Na primeira análise das dependências, encontramos **uma violação**: o serviço antigo, que era aplicação, importava fábricas concretas de leitores e o exportador de infraestrutura. A solução foi deixar os contratos `Leitor` e `ExportadorRelatorio` na aplicação e mover suas implementações para a infraestrutura. O teste `tests/test_arquitetura.py` verifica as duas regras do capítulo: o domínio não importa aplicação nem infraestrutura, e a aplicação não importa infraestrutura. Os testes também acompanham a organização, em `tests/dominio/`, `tests/aplicacao/` e `tests/infraestrutura/`.
+
+## Módulo 5 — Capítulo 19: inversão de dependências
+
+As abstrações ficaram do lado de quem as usa: `RepositorioLancamento` permanece no domínio; os contratos `Leitor` e `ExportadorRelatorio` ficam na aplicação. As implementações concretas (leitores de arquivo, exportadores e repositórios) ficam na infraestrutura e dependem desses contratos. O domínio não importa `sqlite3`, leitores ou exportadores.
+
+`montar_aplicacao(armazenamento, caminho_banco)` agora permite escolher `"memoria"` ou `"sqlite"`, sem mudar nenhum caso de uso. O padrão é SQLite em memória (`:memory:`); para persistir entre execuções, passe o caminho de um arquivo, por exemplo `montar_aplicacao("sqlite", "financeiro.db")`. A escolha de armazenamento é responsabilidade da raiz de composição, não do domínio ou da aplicação.
+
+O teste parametrizado executa o mesmo fluxo de importação e geração de relatório com as duas configurações. O teste de arquitetura também confirma que a infraestrutura só aponta para aplicação e domínio, que `sqlite3` não aparece no domínio e que `composicao.py` é o único módulo fora das três camadas. Depois da separação do Capítulo 18, essa verificação não encontrou outra dependência em direção errada. O item que exigiu mais cuidado foi decidir onde manter os contratos: eles ficam junto da camada que os chama, enquanto os formatos e o banco ficam na infraestrutura.
