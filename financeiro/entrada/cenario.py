@@ -26,7 +26,7 @@ def executar_cenario(aplicacao: AplicacaoFinanceira, saida: Saida = print) -> No
         )
 
     saida("Alertas de orcamento:")
-    alertas = aplicacao.alertas_orcamento.alertas
+    alertas = aplicacao.listar_alertas_orcamento.executar()
     if alertas:
         for alerta in alertas:
             saida(alerta)

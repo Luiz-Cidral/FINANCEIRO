@@ -47,3 +47,36 @@ class TestLancamento:
     def test_obter_valor_liquido_despesa_retorna_negativo(self) -> None:
         lanc = Lancamento("Aluguel", 1200.0, date.today(), self.cat_despesa)
         assert lanc.obter_valor_liquido() == -1200.0
+
+    def test_lancamento_pendente_pode_ser_conciliado(self) -> None:
+        lancamento = Lancamento("Compra", 100.0, date.today(), self.cat_despesa)
+
+        lancamento.conciliar()
+
+        assert lancamento.situacao == "Conciliado"
+
+    def test_lancamento_pendente_pode_ser_cancelado(self) -> None:
+        lancamento = Lancamento("Compra", 100.0, date.today(), self.cat_despesa)
+
+        lancamento.cancelar()
+
+        assert lancamento.situacao == "Cancelado"
+        assert lancamento.obter_valor_liquido() == 0.0
+
+    def test_lancamento_conciliado_nao_pode_ser_cancelado(self) -> None:
+        lancamento = Lancamento("Compra", 100.0, date.today(), self.cat_despesa)
+        lancamento.conciliar()
+
+        with pytest.raises(ValueError, match="Somente lancamentos pendentes podem ser cancelados"):
+            lancamento.cancelar()
+
+    def test_lancamento_cancelado_nao_pode_ser_conciliado(self) -> None:
+        lancamento = Lancamento("Compra", 100.0, date.today(), self.cat_despesa)
+        lancamento.cancelar()
+
+        with pytest.raises(ValueError, match="Somente lancamentos pendentes podem ser conciliados"):
+            lancamento.conciliar()
+
+    def test_situacao_invalida_nao_e_aceita(self) -> None:
+        with pytest.raises(ValueError, match="Situacao de lancamento invalida"):
+            Lancamento("Compra", 100.0, date.today(), self.cat_despesa, "Pago")

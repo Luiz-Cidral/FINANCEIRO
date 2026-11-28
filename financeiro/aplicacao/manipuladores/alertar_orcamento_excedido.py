@@ -43,6 +43,7 @@ class AlertarOrcamentoExcedido:
                 item.valor
                 for item in lancamentos_mes
                 if item.categoria.tipo == "Despesa"
+                and item.situacao != "Cancelado"
                 and orcamento.categoria.contem(item.categoria)
             )
             gasto_anterior = total_gasto - lancamento.valor

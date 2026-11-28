@@ -34,6 +34,13 @@ class TestConta:
         self.conta.remover_lancamento(deposito)
         assert self.conta.calcular_saldo() == 1000.0
 
+    def test_lancamento_cancelado_nao_altera_saldo(self) -> None:
+        deposito = Lancamento("Compra", 300.0, date.today(), self.cat_despesa)
+        deposito.cancelar()
+        self.conta.adicionar_lancamento(deposito)
+
+        assert self.conta.calcular_saldo() == 1000.0
+
     def test_encapsulamento_lista_lancamentos(self) -> None:
         deposito = Lancamento("Salário", 2000.0, date.today(), self.cat_receita)
         self.conta.adicionar_lancamento(deposito)

@@ -16,6 +16,10 @@ class RepositorioLancamento(ABC):
         pass
 
     @abstractmethod
+    def atualizar(self, lancamento: Lancamento) -> None:
+        pass
+
+    @abstractmethod
     def obter(self, id: int) -> Lancamento:
         pass
 

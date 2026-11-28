@@ -9,6 +9,10 @@ from financeiro.aplicacao.gerar_relatorio_mensal import GerarRelatorioMensal
 from financeiro.aplicacao.importar_extrato import ImportarExtrato
 from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
 from financeiro.aplicacao.listar_lancamentos import ListarLancamentos
+from financeiro.aplicacao.listar_alertas_orcamento import ListarAlertasOrcamento
+from financeiro.aplicacao.listar_auditoria import ListarAuditoria
+from financeiro.aplicacao.conciliar_lancamento import ConciliarLancamento
+from financeiro.aplicacao.cancelar_lancamento import CancelarLancamento
 from financeiro.aplicacao.sistema import AplicacaoFinanceira
 from financeiro.dominio.eventos import LancamentoRegistrado
 from financeiro.dominio.orcamento import Orcamento
@@ -62,6 +66,10 @@ def montar_aplicacao(
         gerar_relatorio_mensal=GerarRelatorioMensal(repositorio_lancamento, exportador_relatorio),
         registrar_lancamento=registrar_lancamento,
         listar_lancamentos=ListarLancamentos(repositorio_lancamento),
+        listar_alertas_orcamento=ListarAlertasOrcamento(alertas_orcamento),
+        listar_auditoria=ListarAuditoria(auditoria),
+        conciliar_lancamento=ConciliarLancamento(repositorio_lancamento),
+        cancelar_lancamento=CancelarLancamento(repositorio_lancamento),
         alertas_orcamento=alertas_orcamento,
         barramento=barramento,
         auditoria=auditoria,

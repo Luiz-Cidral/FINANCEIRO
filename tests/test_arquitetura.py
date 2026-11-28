@@ -34,6 +34,10 @@ def test_entrada_nao_importa_infraestrutura() -> None:
     assert "infraestrutura" not in _camadas_importadas("entrada")
 
 
+def test_entrada_importa_apenas_aplicacao_e_dominio() -> None:
+    assert _camadas_importadas("entrada") <= {"aplicacao", "dominio"}
+
+
 def test_camadas_internas_nao_importam_entrada() -> None:
     for camada in ["dominio", "aplicacao", "infraestrutura"]:
         assert "entrada" not in _camadas_importadas(camada)

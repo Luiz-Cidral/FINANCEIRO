@@ -12,7 +12,9 @@ class Fechamento:
 
         self._mes = mes
         self._ano = ano
-        self._lancamentos = list(lancamentos)
+        self._lancamentos = [
+            lancamento for lancamento in lancamentos if lancamento.situacao != "Cancelado"
+        ]
 
     @property
     def mes(self) -> int:

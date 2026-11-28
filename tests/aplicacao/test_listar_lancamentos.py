@@ -11,7 +11,11 @@ def test_lista_lancamentos_registrados():
     lancamento = Lancamento("Salario", 1000, date(2026, 8, 1), Categoria("Renda", "Receita"))
     repositorio.adicionar(lancamento)
 
-    assert ListarLancamentos(repositorio).executar() == [lancamento]
+    encontrados = ListarLancamentos(repositorio).executar()
+
+    assert len(encontrados) == 1
+    assert encontrados[0].id == lancamento.id
+    assert encontrados[0].descricao == lancamento.descricao
 
 
 def test_lista_vazia_quando_nao_ha_lancamentos():

@@ -4,6 +4,7 @@ from datetime import date
 from financeiro.aplicacao.sistema import AplicacaoFinanceira
 from financeiro.dominio.categoria import Categoria
 from financeiro.dominio.lancamento import Lancamento
+from financeiro.dominio.repositorio_lancamento import LancamentoNaoEncontradoError
 
 
 Entrada = Callable[[str], str]
@@ -30,6 +31,8 @@ class MenuFinanceiro:
             self._saida("3 - Gerar relatorio mensal")
             self._saida("4 - Consultar alertas de orcamento")
             self._saida("5 - Consultar auditoria")
+            self._saida("6 - Conciliar lancamento pendente")
+            self._saida("7 - Cancelar lancamento pendente")
             self._saida("0 - Sair")
             try:
                 opcao = self._entrada("Escolha uma opcao: ").strip()
@@ -42,13 +45,15 @@ class MenuFinanceiro:
                     "3": self._gerar_relatorio,
                     "4": self._listar_alertas,
                     "5": self._listar_auditoria,
+                    "6": self._conciliar_lancamento,
+                    "7": self._cancelar_lancamento,
                 }
                 acao = acoes.get(opcao)
                 if acao is None:
                     self._saida("Opcao invalida.")
                 else:
                     acao()
-            except (ValueError, OSError) as erro:
+            except (ValueError, OSError, LancamentoNaoEncontradoError) as erro:
                 self._saida(f"Erro: {erro}")
             except EOFError:
                 self._saida("Entrada encerrada. Sistema finalizado.")
@@ -72,7 +77,8 @@ class MenuFinanceiro:
         for item in lancamentos:
             self._saida(
                 f"{item.id} | {item.data.isoformat()} | {item.descricao} | "
-                f"R$ {item.valor:.2f} | {item.categoria.nome} ({item.categoria.tipo})"
+                f"R$ {item.valor:.2f} | {item.categoria.nome} ({item.categoria.tipo}) | "
+                f"{item.situacao}"
             )
 
     def _gerar_relatorio(self) -> None:
@@ -87,7 +93,7 @@ class MenuFinanceiro:
         )
 
     def _listar_alertas(self) -> None:
-        alertas = self._aplicacao.alertas_orcamento.alertas
+        alertas = self._aplicacao.listar_alertas_orcamento.executar()
         if not alertas:
             self._saida("Nenhum alerta de orcamento.")
             return
@@ -95,9 +101,19 @@ class MenuFinanceiro:
             self._saida(alerta)
 
     def _listar_auditoria(self) -> None:
-        entradas = self._aplicacao.auditoria.entradas()
+        entradas = self._aplicacao.listar_auditoria.executar()
         if not entradas:
             self._saida("Nenhuma entrada de auditoria.")
             return
         for entrada in entradas:
             self._saida(entrada)
+
+    def _conciliar_lancamento(self) -> None:
+        lancamento_id = int(self._entrada("Id do lancamento: "))
+        lancamento = self._aplicacao.conciliar_lancamento.executar(lancamento_id)
+        self._saida(f"Lancamento {lancamento.id} conciliado.")
+
+    def _cancelar_lancamento(self) -> None:
+        lancamento_id = int(self._entrada("Id do lancamento: "))
+        lancamento = self._aplicacao.cancelar_lancamento.executar(lancamento_id)
+        self._saida(f"Lancamento {lancamento.id} cancelado.")

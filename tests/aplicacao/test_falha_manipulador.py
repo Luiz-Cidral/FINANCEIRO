@@ -24,7 +24,10 @@ def test_falha_de_alerta_e_registrada_e_os_proximos_manipuladores_rodam():
 
     aplicacao.registrar_lancamento.executar(lancamento)
 
-    assert aplicacao.listar_lancamentos.executar() == [lancamento]
+    encontrados = aplicacao.listar_lancamentos.executar()
+    assert len(encontrados) == 1
+    assert encontrados[0].id == lancamento.id
+    assert encontrados[0].descricao == lancamento.descricao
     assert any("Falha no manipulador" in mensagem for mensagem in mensagens)
     assert any("falha ao verificar orcamento" in mensagem for mensagem in aplicacao.auditoria.entradas())
     assert any("LancamentoRegistrado" in mensagem for mensagem in aplicacao.auditoria.entradas())

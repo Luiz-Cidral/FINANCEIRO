@@ -49,6 +49,18 @@ class TestRepositorioLancamento:
         assert encontrado.data == lancamento.data
         assert encontrado.categoria.nome == lancamento.categoria.nome
         assert encontrado.categoria.tipo == lancamento.categoria.tipo
+        assert encontrado.situacao == "Pendente"
+
+    def test_atualizar_persiste_nova_situacao(self, repositorio: RepositorioLancamento) -> None:
+        lancamento = criar_lancamento("Salario", date(2026, 8, 1))
+        repositorio.adicionar(lancamento)
+        lancamento.conciliar()
+
+        assert repositorio.obter(lancamento.id).situacao == "Pendente"
+
+        repositorio.atualizar(lancamento)
+
+        assert repositorio.obter(lancamento.id).situacao == "Conciliado"
 
     def test_obter_lancamento_inexistente_lanca_excecao(
         self,
@@ -105,3 +117,24 @@ def test_lancamentos_sqlite_sobrevivem_ao_reinicio(tmp_path) -> None:
     assert [lancamento.id for lancamento in relidos] == [primeiro.id, segundo.id]
     assert relidos[0].data == date(2026, 8, 1)
     repositorio_novo.fechar()
+
+
+def test_esquema_adiciona_situacao_a_banco_antigo(tmp_path) -> None:
+    conexao = sqlite3.connect(tmp_path / "financeiro_antigo.db")
+    conexao.execute(
+        "CREATE TABLE lancamento ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, descricao TEXT NOT NULL, valor REAL NOT NULL, "
+        "data TEXT NOT NULL, categoria_nome TEXT NOT NULL, categoria_tipo TEXT NOT NULL)"
+    )
+    conexao.execute(
+        "INSERT INTO lancamento "
+        "(descricao, valor, data, categoria_nome, categoria_tipo) "
+        "VALUES ('Salario', 1000, '2026-08-01', 'Renda', 'Receita')"
+    )
+    conexao.commit()
+
+    criar_esquema(conexao)
+    lancamento = RepositorioLancamentoSQLite(conexao).obter(1)
+
+    assert lancamento.situacao == "Pendente"
+    conexao.close()

@@ -19,21 +19,35 @@ class RepositorioLancamentoSQLite(RepositorioLancamento):
         with self._conexao:
             cursor = self._conexao.execute(
                 "INSERT INTO lancamento "
-                "(descricao, valor, data, categoria_nome, categoria_tipo) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "(descricao, valor, data, categoria_nome, categoria_tipo, situacao) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     lancamento.descricao,
                     lancamento.valor,
                     lancamento.data.isoformat(),
                     lancamento.categoria.nome,
                     lancamento.categoria.tipo,
+                    lancamento.situacao,
                 ),
             )
         lancamento.atribuir_id(cursor.lastrowid)
 
+    def atualizar(self, lancamento: Lancamento) -> None:
+        if lancamento.id is None:
+            raise LancamentoNaoEncontradoError("Lancamento nao encontrado para atualizacao")
+        with self._conexao:
+            cursor = self._conexao.execute(
+                "UPDATE lancamento SET situacao = ? WHERE id = ?",
+                (lancamento.situacao, lancamento.id),
+            )
+        if cursor.rowcount == 0:
+            raise LancamentoNaoEncontradoError(
+                f"Lancamento {lancamento.id} nao encontrado para atualizacao"
+            )
+
     def obter(self, id: int) -> Lancamento:
         linha = self._conexao.execute(
-            "SELECT id, descricao, valor, data, categoria_nome, categoria_tipo "
+            "SELECT id, descricao, valor, data, categoria_nome, categoria_tipo, situacao "
             "FROM lancamento WHERE id = ?",
             (id,),
         ).fetchone()
@@ -43,7 +57,7 @@ class RepositorioLancamentoSQLite(RepositorioLancamento):
 
     def listar(self) -> list[Lancamento]:
         linhas = self._conexao.execute(
-            "SELECT id, descricao, valor, data, categoria_nome, categoria_tipo "
+            "SELECT id, descricao, valor, data, categoria_nome, categoria_tipo, situacao "
             "FROM lancamento ORDER BY id"
         ).fetchall()
         return [self._reconstituir(linha) for linha in linhas]
@@ -53,7 +67,7 @@ class RepositorioLancamentoSQLite(RepositorioLancamento):
             raise ValueError("Data inicial nao pode ser posterior a data final")
 
         linhas = self._conexao.execute(
-            "SELECT id, descricao, valor, data, categoria_nome, categoria_tipo "
+            "SELECT id, descricao, valor, data, categoria_nome, categoria_tipo, situacao "
             "FROM lancamento WHERE data BETWEEN ? AND ? ORDER BY id",
             (inicio.isoformat(), fim.isoformat()),
         ).fetchall()
@@ -61,12 +75,13 @@ class RepositorioLancamentoSQLite(RepositorioLancamento):
 
     @staticmethod
     def _reconstituir(linha: tuple) -> Lancamento:
-        id, descricao, valor, data_lancamento, categoria_nome, categoria_tipo = linha
+        id, descricao, valor, data_lancamento, categoria_nome, categoria_tipo, situacao = linha
         lancamento = Lancamento(
             descricao,
             valor,
             date.fromisoformat(data_lancamento),
             Categoria(categoria_nome, categoria_tipo),
+            situacao,
         )
         lancamento.atribuir_id(id)
         return lancamento

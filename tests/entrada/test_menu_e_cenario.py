@@ -13,7 +13,7 @@ def test_menu_registra_lista_e_consulta_alerta_com_entradas_simuladas():
     )
     respostas = iter([
         "1", "Aluguel", "120", "2026-08-01", "Moradia", "Despesa",
-        "2", "4", "5", "0",
+        "6", "1", "2", "4", "5", "0",
     ])
     saidas: list[str] = []
 
@@ -21,6 +21,7 @@ def test_menu_registra_lista_e_consulta_alerta_com_entradas_simuladas():
 
     assert len(aplicacao.listar_lancamentos.executar()) == 1
     assert any("Aluguel" in texto for texto in saidas)
+    assert any("Conciliado" in texto for texto in saidas)
     assert any("orcamento" in texto.lower() and "excedido" in texto.lower() for texto in saidas)
     assert any("LancamentoRegistrado" in texto for texto in saidas)
 
@@ -34,6 +35,18 @@ def test_menu_mostra_erro_de_entrada_e_continua():
 
     assert any(texto.startswith("Erro:") for texto in saidas)
     assert aplicacao.listar_lancamentos.executar() == []
+
+
+def test_menu_cancela_lancamento_pendente():
+    aplicacao = montar_aplicacao("memoria")
+    respostas = iter(["1", "Conta cancelada", "50", "2026-08-01", "Casa", "Despesa", "7", "1", "2", "0"])
+    saidas: list[str] = []
+
+    MenuFinanceiro(aplicacao, lambda pergunta: next(respostas), saidas.append).executar()
+
+    assert aplicacao.listar_lancamentos.executar()[0].situacao == "Cancelado"
+    assert any("lancamento 1 cancelado" in texto.lower() for texto in saidas)
+    assert any("Cancelado" in texto for texto in saidas)
 
 
 def test_cenario_fixo_mostra_lancamentos_e_orcamento_excedido():

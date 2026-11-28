@@ -24,3 +24,14 @@ class TestFechamento:
     def test_fechamento_com_mes_invalido_lanca_excecao(self) -> None:
         with pytest.raises(ValueError):
             Fechamento(13, 2026, [self.l1])
+
+    def test_fechamento_ignora_lancamento_cancelado(self) -> None:
+        lancamento_cancelado = Lancamento(
+            "Compra cancelada", 200.0, date(2026, 8, 6), self.cat_desp
+        )
+        lancamento_cancelado.cancelar()
+
+        fechamento = Fechamento(8, 2026, [self.l1, self.l2, lancamento_cancelado])
+
+        assert fechamento.total_despesas == 1200.0
+        assert len(fechamento.lancamentos) == 2
