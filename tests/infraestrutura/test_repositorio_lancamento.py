@@ -81,6 +81,10 @@ class TestRepositorioLancamento:
 
         assert [lancamento.descricao for lancamento in encontrados] == ["Inicio", "Meio", "Fim"]
 
+    def test_periodo_invertido_lanca_excecao(self, repositorio: RepositorioLancamento) -> None:
+        with pytest.raises(ValueError, match="Data inicial nao pode ser posterior a data final"):
+            repositorio.listar_por_periodo(date(2026, 8, 31), date(2026, 8, 1))
+
 
 def test_lancamentos_sqlite_sobrevivem_ao_reinicio(tmp_path) -> None:
     caminho_banco = tmp_path / "financeiro.db"
@@ -101,7 +105,3 @@ def test_lancamentos_sqlite_sobrevivem_ao_reinicio(tmp_path) -> None:
     assert [lancamento.id for lancamento in relidos] == [primeiro.id, segundo.id]
     assert relidos[0].data == date(2026, 8, 1)
     repositorio_novo.fechar()
-
-    def test_periodo_invertido_lanca_excecao(self, repositorio: RepositorioLancamento) -> None:
-        with pytest.raises(ValueError, match="Data inicial nao pode ser posterior a data final"):
-            repositorio.listar_por_periodo(date(2026, 8, 31), date(2026, 8, 1))
