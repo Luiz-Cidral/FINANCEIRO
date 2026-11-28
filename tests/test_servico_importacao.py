@@ -1,10 +1,14 @@
 from datetime import date
 
+import pytest
+
 from financeiro.banco_extrato import BancoExtrato
 from financeiro.categoria import Categoria
 from financeiro.composicao import montar_aplicacao
+from financeiro.criador_leitor import CriadorLeitor
 from financeiro.criador_importador import CriadorImportador
 from financeiro.exportador_relatorio import ExportadorRelatorio
+from financeiro.formato_arquivo import FormatoArquivo
 from financeiro.lancamento import Lancamento
 from financeiro.leitor import Leitor
 from financeiro.servico_importacao import ServicoImportacao
@@ -50,10 +54,10 @@ class TestServicoImportacao:
 
         relatorio = servico.importar(
             str(caminho_extrato),
-            BancoExtrato.BANCO_X,
             8,
             2026,
             str(caminho_relatorio),
+            banco=BancoExtrato.BANCO_X,
         )
 
         resumo = relatorio.gerar_resumo()
@@ -69,15 +73,15 @@ class TestServicoImportacao:
         leitor = LeitorFalso([lancamento])
         criador_falso = CriadorImportadorFalso(leitor)
         exportador_falso = ExportadorFalso()
-        servico = ServicoImportacao(criador_falso, exportador_falso)
+        servico = ServicoImportacao(CriadorLeitor(), criador_falso, exportador_falso)
         caminho_relatorio = tmp_path / "relatorio.txt"
 
         relatorio = servico.importar(
             "arquivo-falso.csv",
-            BancoExtrato.BANCO_Y,
             8,
             2026,
             str(caminho_relatorio),
+            banco=BancoExtrato.BANCO_Y,
         )
 
         assert criador_falso.banco_solicitado == BancoExtrato.BANCO_Y
@@ -85,3 +89,40 @@ class TestServicoImportacao:
         assert caminho_relatorio.read_text(encoding="utf-8") == (
             "Relatorio financeiro - 08/2026\nFim do relatorio"
         )
+
+    def test_importa_arquivo_generico_pelo_formato(self, tmp_path) -> None:
+        caminho_extrato = tmp_path / "extrato.json"
+        caminho_extrato.write_text(
+            '[{"descricao": "Salario", "valor": 1500, "data": "2026-08-01", '
+            '"categoria": "Renda", "tipo": "Receita"}]',
+            encoding="utf-8",
+        )
+        caminho_relatorio = tmp_path / "relatorio.csv"
+        servico = montar_aplicacao()
+
+        relatorio = servico.importar(
+            str(caminho_extrato),
+            8,
+            2026,
+            str(caminho_relatorio),
+            formato=FormatoArquivo.JSON,
+        )
+
+        assert relatorio.gerar_resumo()["saldo_final"] == 1500.0
+        assert caminho_relatorio.exists()
+
+    def test_exige_informar_banco_ou_formato(self, tmp_path) -> None:
+        servico = montar_aplicacao()
+
+        with pytest.raises(ValueError, match="Informe o banco ou o formato"):
+            servico.importar("entrada", 8, 2026, str(tmp_path / "saida.csv"))
+
+        with pytest.raises(ValueError, match="Informe somente o banco ou o formato"):
+            servico.importar(
+                "entrada",
+                8,
+                2026,
+                str(tmp_path / "saida.csv"),
+                banco=BancoExtrato.BANCO_X,
+                formato=FormatoArquivo.CSV,
+            )

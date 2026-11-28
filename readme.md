@@ -68,7 +68,7 @@ As estratégias de desconto e tarifa e suas classes de uso são testadas em `tes
 
 Foi criada a interface `Leitor`, com o método `ler(caminho)` que retorna uma lista de `Lancamento`. `LeitorCSV` e `LeitorJSON` são duas implementações para arquivos com os campos `descricao`, `valor`, `data`, `categoria` e `tipo`. A data deve estar no formato ISO (`AAAA-MM-DD`) e o CSV usa ponto como separador decimal. Cada registro cria uma `Categoria` e um `Lancamento` usando as classes existentes.
 
-Na etapa do Capítulo 12, a escolha de um leitor ainda não foi implementada, conforme a orientação do professor para aquele capítulo. O Capítulo 14 acrescenta leitores específicos por banco e uma fábrica para escolher entre eles.
+O Capítulo 12 introduziu os leitores; para a entrega do Módulo 4 foi acrescentada `CriadorLeitor`, que escolhe `LeitorCSV` ou `LeitorJSON` pelo `FormatoArquivo`. Os formatos genéricos esperam os campos `descricao`, `valor`, `data`, `categoria` e `tipo`.
 
 ## Módulo 4 — Capítulo 13: exportadores de relatório
 
@@ -82,10 +82,12 @@ Foram criados `ImportadorBancoX` e `ImportadorBancoY`, ambos implementando `Leit
 
 Decisão: usar **Simple Factory** em `CriadorImportador`, selecionando o importador por `BancoExtrato`. A escolha depende de um dado de configuração (o banco de origem), e os importadores não têm um fluxo próprio de criação. Isso difere dos exportadores: cada formato de saída monta um documento de maneira distinta dentro de um fluxo comum, por isso eles usam Factory Method. Um novo banco exige uma implementação de `Leitor` e um caso no criador; um novo formato de relatório exige uma subclasse de `ExportadorRelatorio`.
 
+Para os leitores por formato também foi usada **Simple Factory**: a escolha entre CSV e JSON é um dado simples (`FormatoArquivo`), sem um fluxo de criação próprio. `CriadorLeitor` e `CriadorImportador` atendem a decisões diferentes: um escolhe o formato genérico; o outro escolhe a estrutura específica de um banco.
+
 ## Módulo 4 — Capítulo 15: injeção de dependências
 
-`ServicoImportacao` recebe `CriadorImportador` e `ExportadorRelatorio` pelo construtor. Seu método `importar` coordena a leitura do arquivo, a criação de `Fechamento` e `Extrato`, e a exportação do relatório. O serviço não cria nenhum desses colaboradores.
+`ServicoImportacao` recebe `CriadorLeitor`, `CriadorImportador` e `ExportadorRelatorio` pelo construtor. Seu método `importar` usa uma das duas fábricas de entrada: `formato` para arquivos genéricos CSV/JSON ou `banco` para layouts bancários específicos. Depois coordena a leitura, a criação de `Fechamento` e `Extrato`, e a exportação do relatório. O serviço cria `Fechamento` e `Extrato` internamente porque são os resultados do processamento dos lançamentos, não colaboradores substituíveis; fábricas e exportador são recebidos para poderem ser trocados sem alterar o serviço.
 
-`montar_aplicacao()` em `composicao.py` é a raiz de composição: cria a fábrica de importadores, escolhe o exportador CSV padrão e entrega ambos ao serviço. Para trocar o formato do relatório, basta alterar o exportador montado nesse único lugar.
+`montar_aplicacao()` em `composicao.py` é a raiz de composição: cria as duas fábricas, escolhe o exportador CSV padrão e entrega tudo ao serviço. Para trocar uma implementação, como usar `ExportadorHTML` ou um leitor dublê, basta montar essa dependência no ponto de composição ou no teste.
 
-Com as dependências injetadas, os testes podem substituir a fábrica/leitor e o exportador por dublês. Assim, o teste do fluxo não precisa abrir um arquivo de entrada real nem usar um exportador concreto. No teste de integração, os colaboradores reais confirmam que um CSV é lido e o fechamento do período é exportado corretamente.
+Com as dependências injetadas, os testes podem substituir as fábricas, o leitor e o exportador por dublês sem editar `ServicoImportacao`. Assim, o teste unitário do fluxo não precisa abrir um arquivo de entrada real nem usar um exportador concreto. No teste de integração, os colaboradores reais confirmam que arquivos CSV/JSON ou layouts bancários podem gerar e exportar o fechamento do período.
