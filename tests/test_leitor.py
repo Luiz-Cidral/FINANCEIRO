@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from financeiro.leitor import Leitor, LeitorCSV, LeitorJSON
+from financeiro.leitor import ImportadorBancoX, ImportadorBancoY, Leitor, LeitorCSV, LeitorJSON
 
 
 class TestLeitor:
@@ -68,3 +68,31 @@ class TestLeitor:
 
         with pytest.raises(ValueError):
             LeitorCSV().ler(str(caminho))
+
+    def test_importador_banco_x_le_seu_csv(self, tmp_path) -> None:
+        caminho = tmp_path / "banco_x.csv"
+        caminho.write_text(
+            "descricao,valor,data,categoria,tipo\nSalario,2500,2026-06-01,Renda,Receita\n",
+            encoding="utf-8",
+        )
+
+        lancamentos = ImportadorBancoX().ler(str(caminho))
+
+        assert lancamentos[0].descricao == "Salario"
+        assert lancamentos[0].valor == 2500.0
+
+    def test_importador_banco_y_converte_seus_campos(self, tmp_path) -> None:
+        caminho = tmp_path / "banco_y.csv"
+        caminho.write_text(
+            "historico,quantia,data_movimento,categoria,tipo\n"
+            "Conta de luz,180.5,2026-06-12,Moradia,Despesa\n",
+            encoding="utf-8",
+        )
+
+        lancamentos = ImportadorBancoY().ler(str(caminho))
+
+        assert lancamentos[0].descricao == "Conta de luz"
+        assert lancamentos[0].valor == 180.5
+        assert lancamentos[0].data == date(2026, 6, 12)
+        assert lancamentos[0].categoria.nome == "Moradia"
+        assert lancamentos[0].obter_valor_liquido() == -180.5

@@ -55,3 +55,35 @@ class LeitorJSON(Leitor):
                 raise ValueError("Cada lancamento do arquivo JSON deve ser um objeto")
 
         return _criar_lancamentos(registros)
+
+
+class ImportadorBancoX(Leitor):
+    # Le CSV do Banco X, que usa os campos padronizados do projeto.
+
+    def ler(self, caminho: str) -> list[Lancamento]:
+        with open(caminho, newline="", encoding="utf-8") as arquivo:
+            registros = list(csv.DictReader(arquivo))
+
+        return _criar_lancamentos(registros)
+
+
+class ImportadorBancoY(Leitor):
+    # Converte os nomes de campos do CSV do Banco Y para o formato do projeto.
+
+    def ler(self, caminho: str) -> list[Lancamento]:
+        with open(caminho, newline="", encoding="utf-8") as arquivo:
+            registros_banco = list(csv.DictReader(arquivo))
+
+        registros = []
+        for registro in registros_banco:
+            registros.append(
+                {
+                    "descricao": registro["historico"],
+                    "valor": registro["quantia"],
+                    "data": registro["data_movimento"],
+                    "categoria": registro["categoria"],
+                    "tipo": registro["tipo"],
+                }
+            )
+
+        return _criar_lancamentos(registros)
