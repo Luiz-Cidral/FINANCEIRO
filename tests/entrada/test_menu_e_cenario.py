@@ -1,7 +1,7 @@
 from datetime import date
 
 from financeiro.composicao import montar_aplicacao
-from financeiro.dominio.categoria import Categoria
+from financeiro.dominio.categoria import Categoria, CategoriaComposta
 from financeiro.dominio.orcamento import Orcamento
 from financeiro.entrada.cenario import executar_cenario
 from financeiro.entrada.menu import MenuFinanceiro
@@ -38,7 +38,17 @@ def test_menu_mostra_erro_de_entrada_e_continua():
 
 def test_cenario_fixo_mostra_lancamentos_e_orcamento_excedido():
     aplicacao = montar_aplicacao(
-        "memoria", orcamentos=[Orcamento(Categoria("Moradia", "Despesa"), 1000)]
+        "memoria",
+        orcamentos=[
+            Orcamento(
+                CategoriaComposta(
+                    "Moradia",
+                    "Despesa",
+                    [Categoria("Aluguel", "Despesa"), Categoria("Condominio", "Despesa")],
+                ),
+                1000,
+            )
+        ],
     )
     saidas: list[str] = []
 

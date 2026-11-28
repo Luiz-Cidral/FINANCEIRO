@@ -7,7 +7,7 @@ import pytest
 
 from financeiro.aplicacao.manipuladores.alertar_orcamento_excedido import AlertarOrcamentoExcedido
 from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
-from financeiro.dominio.categoria import Categoria
+from financeiro.dominio.categoria import Categoria, CategoriaComposta
 from financeiro.dominio.eventos import LancamentoRegistrado
 from financeiro.dominio.lancamento import Lancamento
 from financeiro.dominio.orcamento import Orcamento
@@ -74,6 +74,34 @@ class TestEventosLancamento:
         assert len(observador.alertas) == 1
         assert "Moradia" in observador.alertas[0]
         assert "R$ 110.00" in observador.alertas[0]
+
+    def test_orcamento_de_categoria_composta_soma_categorias_filhas(
+        self,
+        repositorio: RepositorioLancamento,
+    ) -> None:
+        barramento = BarramentoEmMemoria()
+        categoria_moradia = CategoriaComposta(
+            "Moradia",
+            "Despesa",
+            [Categoria("Aluguel", "Despesa"), Categoria("Condominio", "Despesa")],
+        )
+        observador = AlertarOrcamentoExcedido(
+            repositorio,
+            [Orcamento(categoria_moradia, 1000.0)],
+        )
+        barramento.inscrever(LancamentoRegistrado, observador)
+        registrar = RegistrarLancamento(repositorio, barramento)
+
+        registrar.executar(
+            Lancamento("Aluguel", 700.0, date(2026, 8, 1), Categoria("Aluguel", "Despesa"))
+        )
+        registrar.executar(
+            Lancamento("Condominio", 400.0, date(2026, 8, 5), Categoria("Condominio", "Despesa"))
+        )
+
+        assert len(observador.alertas) == 1
+        assert "Moradia" in observador.alertas[0]
+        assert "R$ 1100.00" in observador.alertas[0]
 
     def test_lancamento_permanece_registrado_se_manipulador_falhar(
         self,

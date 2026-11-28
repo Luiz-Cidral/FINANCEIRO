@@ -13,7 +13,7 @@ def executar_cenario(aplicacao: AplicacaoFinanceira, saida: Saida = print) -> No
     """Executa um exemplo fixo com receitas, despesas e limite excedido."""
     lancamentos = [
         Lancamento("Salario", 4000.0, date(2026, 8, 1), Categoria("Renda", "Receita")),
-        Lancamento("Aluguel", 1200.0, date(2026, 8, 5), Categoria("Moradia", "Despesa")),
+        Lancamento("Aluguel", 1200.0, date(2026, 8, 5), Categoria("Aluguel", "Despesa")),
         Lancamento("Mercado", 450.0, date(2026, 8, 10), Categoria("Alimentacao", "Despesa")),
     ]
     saida("Cenario financeiro de demonstracao")

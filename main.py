@@ -2,7 +2,7 @@ import argparse
 from collections.abc import Callable, Sequence
 
 from financeiro.composicao import montar_aplicacao
-from financeiro.dominio.categoria import Categoria
+from financeiro.dominio.categoria import Categoria, CategoriaComposta
 from financeiro.dominio.orcamento import Orcamento
 from financeiro.entrada.cenario import executar_cenario
 from financeiro.entrada.menu import MenuFinanceiro
@@ -20,7 +20,12 @@ def main(
     parser.add_argument("--cenario", choices=["orcamento", "todos"], default="todos")
     opcoes = parser.parse_args(argumentos)
 
-    orcamento = Orcamento(Categoria("Moradia", "Despesa"), 1000.0)
+    categoria_moradia = CategoriaComposta(
+        "Moradia",
+        "Despesa",
+        [Categoria("Aluguel", "Despesa"), Categoria("Condominio", "Despesa")],
+    )
+    orcamento = Orcamento(categoria_moradia, 1000.0)
     aplicacao = montar_aplicacao(opcoes.armazenamento, opcoes.banco, [orcamento])
     if opcoes.modo == "menu":
         MenuFinanceiro(aplicacao, entrada, saida).executar()

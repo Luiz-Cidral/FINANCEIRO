@@ -36,14 +36,14 @@ class AlertarOrcamentoExcedido:
 
         lancamentos_mes = self._repositorio_lancamento.listar_por_periodo(inicio, fim)
         for orcamento in self._orcamentos:
-            if orcamento.categoria.nome != lancamento.categoria.nome:
+            if not orcamento.categoria.contem(lancamento.categoria):
                 continue
 
             total_gasto = sum(
                 item.valor
                 for item in lancamentos_mes
                 if item.categoria.tipo == "Despesa"
-                and item.categoria.nome == orcamento.categoria.nome
+                and orcamento.categoria.contem(item.categoria)
             )
             gasto_anterior = total_gasto - lancamento.valor
             if not orcamento.excedeu_limite(gasto_anterior) and orcamento.excedeu_limite(total_gasto):

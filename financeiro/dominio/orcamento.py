@@ -1,10 +1,10 @@
-from financeiro.dominio.categoria import Categoria
+from financeiro.dominio.categoria import CategoriaFinanceira
 
 
 class Orcamento:
     #Acompanha limites de gastos para determinada categoria
 
-    def __init__(self, categoria: Categoria, limite_maximo: float) -> None:
+    def __init__(self, categoria: CategoriaFinanceira, limite_maximo: float) -> None:
         if limite_maximo <= 0:
             raise ValueError("Limite maximo deve ser maior que zero")
         if categoria.tipo != "Despesa":
@@ -14,7 +14,7 @@ class Orcamento:
         self._limite_maximo = limite_maximo
 
     @property
-    def categoria(self) -> Categoria:
+    def categoria(self) -> CategoriaFinanceira:
         return self._categoria
 
     @property
