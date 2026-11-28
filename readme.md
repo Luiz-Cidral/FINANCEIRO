@@ -69,3 +69,9 @@ As estratégias de desconto e tarifa e suas classes de uso são testadas em `tes
 Foi criada a interface `Leitor`, com o método `ler(caminho)` que retorna uma lista de `Lancamento`. `LeitorCSV` e `LeitorJSON` são duas implementações para arquivos com os campos `descricao`, `valor`, `data`, `categoria` e `tipo`. A data deve estar no formato ISO (`AAAA-MM-DD`) e o CSV usa ponto como separador decimal. Cada registro cria uma `Categoria` e um `Lancamento` usando as classes existentes.
 
 A escolha do leitor deve ficar a cargo de um futuro `ImportadorExtrato`, que poderá identificar o formato do arquivo e pedir ao leitor correspondente que o interprete. Os leitores ficam responsáveis somente por ler e converter seu formato. Neste capítulo foi modelada a abstração e seus leitores, sem implementar ainda o componente que escolhe qual deles usar, conforme a orientação do professor.
+
+## Módulo 4 — Capítulo 13: exportadores de relatório
+
+Foi criada a classe abstrata `ExportadorRelatorio`. Seu método concreto `exportar(relatorio, caminho)` obtém o resumo, prepara cabeçalho, corpo e rodapé, pede à subclasse que monte o documento e salva o resultado. `ExportadorCSV`, `ExportadorHTML` e `ExportadorPDF` implementam o método de criação do documento.
+
+Decisão: usar **Factory Method**, com uma subclasse por formato. PDF, CSV e HTML precisam montar estruturas bem diferentes, então cada exportador concentra a criação do próprio documento. A classe base mantém o fluxo comum de exportação, e um novo formato pode ser adicionado com outra subclasse sem alterar esse fluxo. O PDF é uma saída simples de uma página e não usa biblioteca externa.
