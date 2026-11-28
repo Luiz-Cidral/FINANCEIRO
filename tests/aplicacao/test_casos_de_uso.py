@@ -9,6 +9,7 @@ from financeiro.aplicacao.leitor import Leitor
 from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
 from financeiro.dominio.categoria import Categoria
 from financeiro.dominio.lancamento import Lancamento
+from financeiro.dominio.orcamento import Orcamento
 from financeiro.dominio.repositorio_lancamento import RepositorioLancamento
 from financeiro.infraestrutura.exportador_relatorio import ExportadorCSV
 from financeiro.infraestrutura.leitor import LeitorJSON
@@ -45,7 +46,7 @@ class TestCasosDeUso:
     def test_importar_extrato_le_e_guarda_lancamentos(self) -> None:
         repositorio: RepositorioLancamento = RepositorioLancamentoMemoria()
         lancamentos = [criar_lancamento()]
-        caso_de_uso = ImportarExtrato(repositorio)
+        caso_de_uso = ImportarExtrato(RegistrarLancamento(repositorio))
 
         resultado = caso_de_uso.executar("extrato.csv", LeitorFalso(lancamentos))
 
@@ -84,12 +85,15 @@ class TestCasosDeUso:
         caminho_extrato = tmp_path / "extrato.json"
         caminho_extrato.write_text(
             '[{"descricao": "Salario", "valor": 1500, "data": "2026-08-01", '
-            '"categoria": "Renda", "tipo": "Receita"}]',
+            '"categoria": "Renda", "tipo": "Receita"}, '
+            '{"descricao": "Aluguel", "valor": 1200, "data": "2026-08-05", '
+            '"categoria": "Moradia", "tipo": "Despesa"}]',
             encoding="utf-8",
         )
         aplicacao = montar_aplicacao(
             armazenamento,
             str(tmp_path / f"{armazenamento}.db"),
+            [Orcamento(Categoria("Moradia", "Despesa"), 100.0)],
         )
         aplicacao.importar_extrato.executar(str(caminho_extrato), LeitorJSON())
 
@@ -97,4 +101,5 @@ class TestCasosDeUso:
             8, 2026, str(tmp_path / "relatorio.csv")
         )
 
-        assert relatorio.gerar_resumo()["saldo_final"] == 1500.0
+        assert relatorio.gerar_resumo()["saldo_final"] == 300.0
+        assert len(aplicacao.alertas_orcamento.alertas) == 1
