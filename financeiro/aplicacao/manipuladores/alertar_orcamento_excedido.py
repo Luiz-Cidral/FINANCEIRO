@@ -1,12 +1,12 @@
 from datetime import date, timedelta
 
-from financeiro.aplicacao.observador_de_lancamento import ObservadorDeLancamento
+from financeiro.dominio.eventos import LancamentoRegistrado
 from financeiro.dominio.lancamento import Lancamento
 from financeiro.dominio.orcamento import Orcamento
 from financeiro.dominio.repositorio_lancamento import RepositorioLancamento
 
 
-class AlertarOrcamentoExcedido(ObservadorDeLancamento):
+class AlertarOrcamentoExcedido:
     """Registra um alerta quando uma despesa ultrapassa o orcamento mensal."""
 
     def __init__(
@@ -22,7 +22,8 @@ class AlertarOrcamentoExcedido(ObservadorDeLancamento):
     def alertas(self) -> list[str]:
         return list(self._alertas)
 
-    def atualizar(self, lancamento: Lancamento) -> None:
+    def __call__(self, evento: LancamentoRegistrado) -> None:
+        lancamento = self._repositorio_lancamento.obter(evento.lancamento_id)
         if lancamento.categoria.tipo != "Despesa":
             return
 

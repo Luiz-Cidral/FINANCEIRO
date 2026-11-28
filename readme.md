@@ -138,3 +138,9 @@ O teste parametrizado executa o mesmo fluxo de importação e geração de relat
 O observador recebe `Lancamento` em `atualizar`, que já contém valor, data e categoria. Ele também recebe no construtor o repositório e os orçamentos, pois precisa consultar os gastos daquele mês e comparar com os limites. Não há um saldo de categoria guardado separadamente: os totais são calculados a partir dos lançamentos registrados.
 
 O teste de integração executa a importação e o relatório com memória e SQLite, incluindo uma despesa que ultrapassa o orçamento. Também há um teste em que o observador lança erro: a exceção é repassada e impede as reações seguintes, mas o lançamento permanece registrado, porque a gravação acontece antes da notificação. O fluxo ainda não é atômico; tratar falhas das reações fica para uma etapa posterior.
+
+## Módulo 6 — Capítulo 21: eventos de domínio
+
+`RegistrarLancamento` agora publica `LancamentoRegistrado` depois de persistir o lançamento. O evento é uma `dataclass(frozen=True)` e carrega somente o ID. Como lançamentos são persistidos, cada manipulador consulta o repositório para obter os dados atuais; isso evita transportar uma entidade mutável dentro de um fato imutável. O barramento é uma porta da aplicação e `BarramentoEmMemoria` entrega os eventos sincronamente aos manipuladores inscritos no tipo exato.
+
+O alerta de orçamento passou de observador a manipulador de `LancamentoRegistrado`. `RegistrarAuditoria` é um segundo manipulador, ligado pela raiz de composição sem mudar o caso de uso. A escolha de armazenamento da auditoria é uma lista em memória nesta etapa. Os testes cobrem publicação após o registro, imutabilidade do evento, entrega pelo tipo exato, reações com memória e SQLite, uma nova assinatura sem alterar o caso de uso e o comportamento quando um manipulador falha. A falha ainda interrompe as reações seguintes, mas não desfaz o lançamento já guardado.

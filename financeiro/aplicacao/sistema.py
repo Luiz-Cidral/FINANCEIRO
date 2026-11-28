@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 
+from financeiro.aplicacao.barramento_eventos import BarramentoEventos
 from financeiro.aplicacao.gerar_relatorio_mensal import GerarRelatorioMensal
 from financeiro.aplicacao.importar_extrato import ImportarExtrato
-from financeiro.aplicacao.observadores.alertar_orcamento_excedido import AlertarOrcamentoExcedido
+from financeiro.aplicacao.manipuladores.alertar_orcamento_excedido import AlertarOrcamentoExcedido
+from financeiro.aplicacao.registro_auditoria import RegistroAuditoria
 from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
 
 
@@ -14,3 +16,5 @@ class AplicacaoFinanceira:
     gerar_relatorio_mensal: GerarRelatorioMensal
     registrar_lancamento: RegistrarLancamento
     alertas_orcamento: AlertarOrcamentoExcedido
+    barramento: BarramentoEventos
+    auditoria: RegistroAuditoria

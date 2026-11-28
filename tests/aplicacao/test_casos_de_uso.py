@@ -8,11 +8,13 @@ from financeiro.aplicacao.importar_extrato import ImportarExtrato
 from financeiro.aplicacao.leitor import Leitor
 from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
 from financeiro.dominio.categoria import Categoria
+from financeiro.dominio.eventos import LancamentoRegistrado
 from financeiro.dominio.lancamento import Lancamento
 from financeiro.dominio.orcamento import Orcamento
 from financeiro.dominio.repositorio_lancamento import RepositorioLancamento
 from financeiro.infraestrutura.exportador_relatorio import ExportadorCSV
 from financeiro.infraestrutura.leitor import LeitorJSON
+from financeiro.infraestrutura.barramento_em_memoria import BarramentoEmMemoria
 from financeiro.infraestrutura.repositorio_lancamento_memoria import RepositorioLancamentoMemoria
 
 
@@ -46,7 +48,7 @@ class TestCasosDeUso:
     def test_importar_extrato_le_e_guarda_lancamentos(self) -> None:
         repositorio: RepositorioLancamento = RepositorioLancamentoMemoria()
         lancamentos = [criar_lancamento()]
-        caso_de_uso = ImportarExtrato(RegistrarLancamento(repositorio))
+        caso_de_uso = ImportarExtrato(RegistrarLancamento(repositorio, BarramentoEmMemoria()))
 
         resultado = caso_de_uso.executar("extrato.csv", LeitorFalso(lancamentos))
 
@@ -57,7 +59,7 @@ class TestCasosDeUso:
         repositorio: RepositorioLancamento = RepositorioLancamentoMemoria()
         lancamento = criar_lancamento()
 
-        resultado = RegistrarLancamento(repositorio).executar(lancamento)
+        resultado = RegistrarLancamento(repositorio, BarramentoEmMemoria()).executar(lancamento)
 
         assert resultado is lancamento
         assert repositorio.obter(lancamento.id).descricao == "Salario"
@@ -95,6 +97,8 @@ class TestCasosDeUso:
             str(tmp_path / f"{armazenamento}.db"),
             [Orcamento(Categoria("Moradia", "Despesa"), 100.0)],
         )
+        eventos_recebidos: list[LancamentoRegistrado] = []
+        aplicacao.barramento.inscrever(LancamentoRegistrado, eventos_recebidos.append)
         aplicacao.importar_extrato.executar(str(caminho_extrato), LeitorJSON())
 
         relatorio = aplicacao.gerar_relatorio_mensal.executar(
@@ -103,3 +107,5 @@ class TestCasosDeUso:
 
         assert relatorio.gerar_resumo()["saldo_final"] == 300.0
         assert len(aplicacao.alertas_orcamento.alertas) == 1
+        assert len(eventos_recebidos) == 2
+        assert len(aplicacao.auditoria.entradas()) == 2
