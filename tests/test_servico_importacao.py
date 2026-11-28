@@ -113,7 +113,7 @@ class TestServicoImportacao:
             encoding="utf-8",
         )
         caminho_relatorio = tmp_path / "relatorio.csv"
-        servico = montar_aplicacao()
+        servico = montar_aplicacao(str(tmp_path / "financeiro.db"))
 
         relatorio = servico.importar(
             str(caminho_extrato),
@@ -127,7 +127,7 @@ class TestServicoImportacao:
         assert caminho_relatorio.exists()
 
     def test_exige_informar_banco_ou_formato(self, tmp_path) -> None:
-        servico = montar_aplicacao()
+        servico = montar_aplicacao(str(tmp_path / "financeiro.db"))
 
         with pytest.raises(ValueError, match="Informe o banco ou o formato"):
             servico.importar("entrada", 8, 2026, str(tmp_path / "saida.csv"))

@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import date
 
 import pytest
@@ -6,11 +7,18 @@ from financeiro.categoria import Categoria
 from financeiro.lancamento import Lancamento
 from financeiro.repositorio_lancamento import LancamentoNaoEncontradoError, RepositorioLancamento
 from financeiro.repositorio_lancamento_memoria import RepositorioLancamentoMemoria
+from financeiro.repositorio_lancamento_sqlite import RepositorioLancamentoSQLite
+from financeiro.esquema_sqlite import criar_esquema
 
 
-@pytest.fixture
-def repositorio() -> RepositorioLancamento:
-    return RepositorioLancamentoMemoria()
+@pytest.fixture(params=["memoria", "sqlite"])
+def repositorio(request, tmp_path) -> RepositorioLancamento:
+    if request.param == "memoria":
+        return RepositorioLancamentoMemoria()
+
+    conexao = sqlite3.connect(tmp_path / "financeiro.db")
+    criar_esquema(conexao)
+    return RepositorioLancamentoSQLite(conexao)
 
 
 def criar_lancamento(descricao: str, dia: date) -> Lancamento:
@@ -34,7 +42,13 @@ class TestRepositorioLancamento:
         lancamento = criar_lancamento("Salario", date(2026, 8, 1))
         repositorio.adicionar(lancamento)
 
-        assert repositorio.obter(lancamento.id) is lancamento
+        encontrado = repositorio.obter(lancamento.id)
+        assert encontrado.id == lancamento.id
+        assert encontrado.descricao == lancamento.descricao
+        assert encontrado.valor == lancamento.valor
+        assert encontrado.data == lancamento.data
+        assert encontrado.categoria.nome == lancamento.categoria.nome
+        assert encontrado.categoria.tipo == lancamento.categoria.tipo
 
     def test_obter_lancamento_inexistente_lanca_excecao(
         self,
@@ -50,7 +64,8 @@ class TestRepositorioLancamento:
         lancamentos = repositorio.listar()
         lancamentos.clear()
 
-        assert repositorio.listar() == [lancamento]
+        assert len(repositorio.listar()) == 1
+        assert repositorio.listar()[0].descricao == lancamento.descricao
 
     def test_listar_por_periodo_inclui_as_datas_limite(self, repositorio: RepositorioLancamento) -> None:
         inicio = date(2026, 8, 1)
@@ -64,7 +79,28 @@ class TestRepositorioLancamento:
 
         encontrados = repositorio.listar_por_periodo(inicio, fim)
 
-        assert encontrados == [primeiro, meio, ultimo]
+        assert [lancamento.descricao for lancamento in encontrados] == ["Inicio", "Meio", "Fim"]
+
+
+def test_lancamentos_sqlite_sobrevivem_ao_reinicio(tmp_path) -> None:
+    caminho_banco = tmp_path / "financeiro.db"
+    conexao = sqlite3.connect(caminho_banco)
+    criar_esquema(conexao)
+    repositorio = RepositorioLancamentoSQLite(conexao)
+    primeiro = criar_lancamento("Salario", date(2026, 8, 1))
+    segundo = criar_lancamento("Bonus", date(2026, 8, 2))
+    repositorio.adicionar(primeiro)
+    repositorio.adicionar(segundo)
+    repositorio.fechar()
+
+    conexao_nova = sqlite3.connect(caminho_banco)
+    repositorio_novo = RepositorioLancamentoSQLite(conexao_nova)
+    relidos = repositorio_novo.listar()
+
+    assert [lancamento.descricao for lancamento in relidos] == ["Salario", "Bonus"]
+    assert [lancamento.id for lancamento in relidos] == [primeiro.id, segundo.id]
+    assert relidos[0].data == date(2026, 8, 1)
+    repositorio_novo.fechar()
 
     def test_periodo_invertido_lanca_excecao(self, repositorio: RepositorioLancamento) -> None:
         with pytest.raises(ValueError, match="Data inicial nao pode ser posterior a data final"):
