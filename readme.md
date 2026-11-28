@@ -63,3 +63,9 @@ Uma tarifa cobrada em uma operação financeira representa o custo adicional equ
 3. **Como estender:** é possível criar, por exemplo, `TarifaPorInstituicao` implementando `EstrategiaTarifa` e passá-la para `Liquidacao.calcular_valor_final`. `Liquidacao` não precisa ser alterada para aceitar essa nova regra.
 
 As estratégias de desconto e tarifa e suas classes de uso são testadas em `tests/`, com casos de sucesso e de erro. O cupom aceita as datas inicial e final como válidas. O exemplo não conecta a liquidação a `Lancamento` ou `Conta`: ela calcula um valor a pagar, enquanto essas classes continuam representando movimentações já registradas e o saldo.
+
+## Módulo 4 — Capítulo 12: leitores de extrato
+
+Foi criada a interface `Leitor`, com o método `ler(caminho)` que retorna uma lista de `Lancamento`. `LeitorCSV` e `LeitorJSON` são duas implementações para arquivos com os campos `descricao`, `valor`, `data`, `categoria` e `tipo`. A data deve estar no formato ISO (`AAAA-MM-DD`) e o CSV usa ponto como separador decimal. Cada registro cria uma `Categoria` e um `Lancamento` usando as classes existentes.
+
+A escolha do leitor deve ficar a cargo de um futuro `ImportadorExtrato`, que poderá identificar o formato do arquivo e pedir ao leitor correspondente que o interprete. Os leitores ficam responsáveis somente por ler e converter seu formato. Neste capítulo foi modelada a abstração e seus leitores, sem implementar ainda o componente que escolhe qual deles usar, conforme a orientação do professor.
