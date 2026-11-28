@@ -1,4 +1,6 @@
 import sqlite3
+import logging
+from collections.abc import Callable
 
 from financeiro.aplicacao.barramento_eventos import BarramentoEventos
 from financeiro.aplicacao.manipuladores.alertar_orcamento_excedido import AlertarOrcamentoExcedido
@@ -6,6 +8,7 @@ from financeiro.aplicacao.manipuladores.registrar_auditoria import RegistrarAudi
 from financeiro.aplicacao.gerar_relatorio_mensal import GerarRelatorioMensal
 from financeiro.aplicacao.importar_extrato import ImportarExtrato
 from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
+from financeiro.aplicacao.listar_lancamentos import ListarLancamentos
 from financeiro.aplicacao.sistema import AplicacaoFinanceira
 from financeiro.dominio.eventos import LancamentoRegistrado
 from financeiro.dominio.orcamento import Orcamento
@@ -22,6 +25,7 @@ def montar_aplicacao(
     armazenamento: str = "sqlite",
     caminho_banco: str = ":memory:",
     orcamentos: list[Orcamento] | None = None,
+    registrar: Callable[[str], None] | None = None,
 ) -> AplicacaoFinanceira:
     # Raiz de composicao: o unico lugar que conhece as tres camadas.
     repositorio_lancamento: RepositorioLancamento
@@ -35,8 +39,17 @@ def montar_aplicacao(
         raise ValueError(f"Armazenamento desconhecido: {armazenamento}")
 
     exportador_relatorio = ExportadorCSV()
-    barramento: BarramentoEventos = BarramentoEmMemoria()
     auditoria = RegistroAuditoriaEmMemoria()
+    def registrar_falha(evento: object, manipulador: Callable, erro: Exception) -> None:
+        nome = getattr(manipulador, "__name__", type(manipulador).__name__)
+        mensagem = (
+            f"Falha no manipulador {nome} para {type(evento).__name__}: "
+            f"{type(erro).__name__}: {erro}"
+        )
+        auditoria.registrar(mensagem)
+        (registrar or logging.getLogger("financeiro").warning)(mensagem)
+
+    barramento: BarramentoEventos = BarramentoEmMemoria(ao_falhar=registrar_falha)
     alertas_orcamento = AlertarOrcamentoExcedido(repositorio_lancamento, orcamentos or [])
     barramento.inscrever(LancamentoRegistrado, alertas_orcamento)
     barramento.inscrever(
@@ -48,6 +61,7 @@ def montar_aplicacao(
         importar_extrato=ImportarExtrato(registrar_lancamento),
         gerar_relatorio_mensal=GerarRelatorioMensal(repositorio_lancamento, exportador_relatorio),
         registrar_lancamento=registrar_lancamento,
+        listar_lancamentos=ListarLancamentos(repositorio_lancamento),
         alertas_orcamento=alertas_orcamento,
         barramento=barramento,
         auditoria=auditoria,

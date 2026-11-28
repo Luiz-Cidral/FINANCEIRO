@@ -30,6 +30,15 @@ def test_infraestrutura_importa_apenas_aplicacao_e_dominio() -> None:
     assert dependencias <= {"aplicacao", "dominio"}
 
 
+def test_entrada_nao_importa_infraestrutura() -> None:
+    assert "infraestrutura" not in _camadas_importadas("entrada")
+
+
+def test_camadas_internas_nao_importam_entrada() -> None:
+    for camada in ["dominio", "aplicacao", "infraestrutura"]:
+        assert "entrada" not in _camadas_importadas(camada)
+
+
 def test_dominio_nao_importa_sqlite3() -> None:
     for arquivo in (RAIZ / "dominio").rglob("*.py"):
         arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
