@@ -1,0 +1,14 @@
+from dataclasses import dataclass
+
+from financeiro.aplicacao.gerar_relatorio_mensal import GerarRelatorioMensal
+from financeiro.aplicacao.importar_extrato import ImportarExtrato
+from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
+
+
+@dataclass
+class AplicacaoFinanceira:
+    # Pacote com os casos de uso disponibilizados para quem usa o sistema.
+
+    importar_extrato: ImportarExtrato
+    gerar_relatorio_mensal: GerarRelatorioMensal
+    registrar_lancamento: RegistrarLancamento

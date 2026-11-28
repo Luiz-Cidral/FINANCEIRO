@@ -1,24 +1,22 @@
 import sqlite3
 
-from financeiro.criador_leitor import CriadorLeitor
-from financeiro.criador_importador import CriadorImportador
-from financeiro.exportador_relatorio import ExportadorCSV
-from financeiro.esquema_sqlite import criar_esquema
-from financeiro.repositorio_lancamento_sqlite import RepositorioLancamentoSQLite
-from financeiro.servico_importacao import ServicoImportacao
+from financeiro.aplicacao.gerar_relatorio_mensal import GerarRelatorioMensal
+from financeiro.aplicacao.importar_extrato import ImportarExtrato
+from financeiro.aplicacao.registrar_lancamento import RegistrarLancamento
+from financeiro.aplicacao.sistema import AplicacaoFinanceira
+from financeiro.infraestrutura.exportador_relatorio import ExportadorCSV
+from financeiro.infraestrutura.esquema_sqlite import criar_esquema
+from financeiro.infraestrutura.repositorio_lancamento_sqlite import RepositorioLancamentoSQLite
 
 
-def montar_aplicacao(caminho_banco: str = "financeiro.db") -> ServicoImportacao:
-    # Raiz de composicao: monta os colaboradores do fluxo de importacao.
-    criador_leitor = CriadorLeitor()
-    criador_importador = CriadorImportador()
+def montar_aplicacao(caminho_banco: str = "financeiro.db") -> AplicacaoFinanceira:
+    # Raiz de composicao: o unico lugar que conhece as tres camadas.
     conexao = sqlite3.connect(caminho_banco)
     criar_esquema(conexao)
     repositorio_lancamento = RepositorioLancamentoSQLite(conexao)
     exportador_relatorio = ExportadorCSV()
-    return ServicoImportacao(
-        criador_leitor,
-        criador_importador,
-        repositorio_lancamento,
-        exportador_relatorio,
+    return AplicacaoFinanceira(
+        importar_extrato=ImportarExtrato(repositorio_lancamento),
+        gerar_relatorio_mensal=GerarRelatorioMensal(repositorio_lancamento, exportador_relatorio),
+        registrar_lancamento=RegistrarLancamento(repositorio_lancamento),
     )
